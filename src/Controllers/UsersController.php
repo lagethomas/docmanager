@@ -10,6 +10,7 @@ use App\Core\Logger;
 use App\Helpers\SecurityHelper;
 use App\Models\RoleModel;
 use App\Models\UserModel;
+use App\Services\QueueService;
 
 /**
  * Módulo Usuários (Administração): CRUD de usuários, somente Admin.
@@ -87,8 +88,18 @@ class UsersController extends Controller
             return;
         }
 
-        $model->create($username, $nome, SecurityHelper::hashPassword($senha), $role, $status, $locationId, $email !== '' ? $email : null, $areaId);
+        $newUserId = $model->create($username, $nome, SecurityHelper::hashPassword($senha), $role, $status, $locationId, $email !== '' ? $email : null, $areaId);
         Logger::log('create_user', "Usuário {$username} criado com perfil {$role}");
+
+        if ($email !== '') {
+            QueueService::queueNewUserWelcome([
+                'id' => $newUserId,
+                'name' => $nome,
+                'username' => $username,
+                'email' => $email,
+                'role' => $role,
+            ], $senha);
+        }
 
         $this->jsonOk(['login' => mb_strtolower(trim($username)), 'username' => mb_strtolower(trim($username))], 201);
     }

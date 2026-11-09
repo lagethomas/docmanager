@@ -58,7 +58,16 @@ class SharedLinkModel extends Repository
 
     public function getByDocument(int $docId): array
     {
-        $stmt = $this->db->prepare('SELECT id, token, password_hash IS NOT NULL AS has_password, expires_at, views_count, created_at FROM cp_shared_links WHERE document_id = ? ORDER BY id DESC');
+        $stmt = $this->db->prepare(
+            'SELECT sl.id, sl.document_id, sl.token,
+                    (sl.password_hash IS NOT NULL AND sl.password_hash != "") AS has_password,
+                    sl.expires_at, sl.views_count, sl.created_at, sl.created_by,
+                    u.name AS creator_name, u.username AS creator_username
+             FROM cp_shared_links sl
+             LEFT JOIN cp_users u ON u.id = sl.created_by
+             WHERE sl.document_id = ?
+             ORDER BY sl.id DESC'
+        );
         $stmt->execute([$docId]);
         return $stmt->fetchAll() ?: [];
     }

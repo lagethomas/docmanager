@@ -1,9 +1,9 @@
 {
     "gentelella.css": "a475475d",
     "modules/table.min.css": "e9bad053",
-    "modules/docs.min.css": "c88c95a0",
+    "modules/docs.min.css": "d06487f0",
     "modules/auth.min.css": "f89c4d7a",
     "modules/reports.min.css": "ca0549f8",
-    "utils.min.css": "404a6a20",
-    "app.min.js": "e078bc8c"
+    "utils.min.css": "f970003b",
+    "app.min.js": "6d707eef"
 }

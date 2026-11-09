@@ -11,6 +11,7 @@ use App\Core\Logger;
 use App\Models\ApprovalRequestModel;
 use App\Models\DocumentModel;
 use App\Services\EmailService;
+use App\Services\QueueService;
 
 class ApprovalController extends Controller
 {
@@ -131,6 +132,7 @@ class ApprovalController extends Controller
         $this->jsonOk(['id' => $intId, 'message' => 'Documento aprovado e publicado com sucesso!']);
         $this->flushResponse();
         $this->sendResultEmail($doc, $authorId, (string) $user['name'], 'aprovado', null);
+        QueueService::queueDocumentUpdate($intId, (string) $doc['title'], (string) $user['name'], (string) ($doc['content'] ?? ''));
     }
 
     public function reject(string $id): void
@@ -166,7 +168,7 @@ class ApprovalController extends Controller
             return;
         }
 
-        if ($userRole !== 'Admin' && $doc['status'] !== 'pendente' && ($doc['draft_status'] ?? '') !== 'pendente') {
+        if ($userRole !== 'Admin' && $doc['status'] !== 'pendente' && ($doc['draft_status'] ?? '') !== 'pendente' && empty($doc['has_draft'])) {
             $this->jsonError('Este documento não possui alterações pendentes para rejeição.', 422);
             return;
         }

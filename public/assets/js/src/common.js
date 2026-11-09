@@ -16,6 +16,19 @@ var fmtFull = function (x) { return x ? new Date(x).toLocaleString('pt-BR', { da
 var minutes = function (a, b) { b = b || new Date(); return Math.round((new Date(b) - new Date(a)) / 60000); };
 var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>'"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[m]; }); };
 
+function formatDate(d) {
+  if (!d) return '—';
+  try {
+    var date = new Date(String(d).replace(' ', 'T'));
+    if (isNaN(date.getTime())) return d;
+    return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+      + ' ' + date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  } catch (e) {
+    return d;
+  }
+}
+window.formatDate = formatDate;
+
 function parseMarkdown(text) {
   if (!text) return '';
   // Substitui o alias '}}' no início de linhas pelo recuo de parágrafo HTML &emsp;&emsp;

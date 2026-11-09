@@ -56,6 +56,9 @@ $articles = $articles ?? [];
     <button type="button" class="btn btn-primary btn-sm doc-filter-btn active" onclick="filterCategory('all', event)">
       Todos os Tópicos (<?php echo count($articles); ?>)
     </button>
+    <button type="button" class="btn btn-secondary btn-sm doc-filter-btn" onclick="filterCategory('cron', event)">
+      CRON &amp; Automações
+    </button>
     <button type="button" class="btn btn-secondary btn-sm doc-filter-btn" onclick="filterCategory('funcionalidades', event)">
       Módulos do Sistema
     </button>

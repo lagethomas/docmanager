@@ -3784,6 +3784,46 @@ a:visited,
   color: #fbbf24 !important;
 }
 
+.btn-single-follow {
+  border: 1px solid var(--border-color) !important;
+  transition: all 0.2s ease;
+}
+
+.btn-single-follow:hover {
+  border-color: var(--primary, #1abb9c) !important;
+  color: var(--primary, #1abb9c) !important;
+  background-color: var(--primary-lt, rgba(26, 187, 156, 0.08)) !important;
+}
+
+.btn-single-follow.active {
+  background-color: var(--primary-lt, rgba(26, 187, 156, 0.15)) !important;
+  border-color: var(--primary, #1abb9c) !important;
+  color: var(--primary, #1abb9c) !important;
+  font-weight: 600;
+}
+
+.btn-single-follow.active svg {
+  fill: var(--primary, #1abb9c);
+  stroke: var(--primary, #1abb9c);
+}
+
+[data-theme="dark"] .btn-single-follow.active {
+  background-color: rgba(26, 187, 156, 0.22) !important;
+  border-color: var(--primary, #1abb9c) !important;
+  color: var(--primary, #1abb9c) !important;
+}
+
+.fab-menu-item.active {
+  background-color: var(--primary-lt, rgba(26, 187, 156, 0.12)) !important;
+  color: var(--primary, #1abb9c) !important;
+  font-weight: 600;
+}
+
+.fab-menu-item.active svg {
+  fill: var(--primary, #1abb9c);
+  stroke: var(--primary, #1abb9c);
+}
+
 [data-theme="dark"] .fav-count-badge {
   background-color: rgba(245, 158, 11, 0.25);
   color: #fbbf24;

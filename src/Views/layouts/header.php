@@ -75,6 +75,10 @@ function navActive(string $current, string $target): string
         <?php echo icon('area', ['class' => 'icon', 'size' => 16]); ?>
         <span class="nav-text">Áreas / Setores</span>
       </a>
+      <a class="nav-link<?php echo navActive($page, 'fila'); ?>" href="<?php echo e(Controller::url('/fila')); ?>" data-rail-label="Fila">
+        <?php echo icon('mail', ['class' => 'icon', 'size' => 16]); ?>
+        <span class="nav-text">Fila de Envios</span>
+      </a>
       <a class="nav-link<?php echo navActive($page, 'configuracoes'); ?>" href="<?php echo e(Controller::url('/configuracoes')); ?>" data-rail-label="Configurações">
         <?php echo icon('settings', ['class' => 'icon', 'size' => 16]); ?>
         <span class="nav-text">Configurações</span>

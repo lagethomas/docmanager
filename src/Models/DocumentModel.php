@@ -701,9 +701,7 @@ class DocumentModel extends Repository
             return false;
         }
 
-        $currentVer = (int) ($doc['current_version'] ?? 0);
-
-        if ($currentVer === 0) {
+        if (($doc['status'] ?? '') !== 'aprovado') {
             $stmt = $this->db->prepare(
                 "UPDATE cp_documents 
                  SET status = 'rejeitado', draft_status = 'rejeitado', rejected_by = ?, rejection_reason = ? 
@@ -1022,6 +1020,20 @@ class DocumentModel extends Repository
         $stmtShare->execute([$documentId, $userId]);
         $share = $stmtShare->fetch();
         return $share !== false && (int) $share['can_edit'] === 1;
+    }
+
+    public function isAuthorOrAdmin(int $documentId, int $userId, string $userRole): bool
+    {
+        if ($userRole === 'Admin') {
+            return true;
+        }
+        $stmt = $this->db->prepare('SELECT created_by FROM cp_documents WHERE id = ? LIMIT 1');
+        $stmt->execute([$documentId]);
+        $doc = $stmt->fetch();
+        if (!$doc) {
+            return false;
+        }
+        return (int) $doc['created_by'] === $userId;
     }
 
     public function canUserManageShares(int $documentId, int $userId, string $userRole): bool

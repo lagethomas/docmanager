@@ -44,6 +44,15 @@ return [
     ['PUT', '/api/areas/{id}', [AreaController::class, 'update'], [AuthMiddleware::class, AdminMiddleware::class]],
     ['DELETE', '/api/areas/{id}', [AreaController::class, 'delete'], [AuthMiddleware::class, AdminMiddleware::class]],
 
+    // Fila de Processamento & Envios (somente Admin)
+    ['GET', '/api/queue', [App\Controllers\QueueController::class, 'apiList'], [AuthMiddleware::class, AdminMiddleware::class]],
+    ['POST', '/api/queue/process', [App\Controllers\QueueController::class, 'apiProcess'], [AuthMiddleware::class, AdminMiddleware::class]],
+    ['POST', '/api/queue/retry-all', [App\Controllers\QueueController::class, 'apiRetryAll'], [AuthMiddleware::class, AdminMiddleware::class]],
+    ['POST', '/api/queue/clear-sent', [App\Controllers\QueueController::class, 'apiClearSent'], [AuthMiddleware::class, AdminMiddleware::class]],
+    ['GET', '/api/queue/{id}', [App\Controllers\QueueController::class, 'apiGet'], [AuthMiddleware::class, AdminMiddleware::class]],
+    ['POST', '/api/queue/{id}/retry', [App\Controllers\QueueController::class, 'apiRetry'], [AuthMiddleware::class, AdminMiddleware::class]],
+    ['DELETE', '/api/queue/{id}', [App\Controllers\QueueController::class, 'apiDelete'], [AuthMiddleware::class, AdminMiddleware::class]],
+
     // Configurações (somente Admin)
     ['GET', '/api/settings', [SettingsController::class, 'get'], [AuthMiddleware::class, AdminMiddleware::class]],
     ['POST', '/api/settings', [SettingsController::class, 'save'], [AuthMiddleware::class, AdminMiddleware::class]],

@@ -24,9 +24,20 @@ class SharedLinkController extends Controller
         $userId = (int) $user['id'];
         $role = (string) $user['role'];
 
+        if (!\App\Core\Auth\PermissionManager::can($role, 'docs.share')) {
+            $this->jsonError('Acesso negado: seu perfil não possui permissão para visualizar links públicos.', 403);
+            return;
+        }
+
         $docModel = new DocumentModel();
-        if ($role === 'Visualizador' || !$docModel->canUserManageShares($id, $userId, $role)) {
-            $this->jsonError('Acesso negado.', 403);
+        $doc = $docModel->find($id, $userId);
+        if ($doc === null) {
+            $this->jsonError('Documento não encontrado.', 404);
+            return;
+        }
+
+        if (!$docModel->canUserAccessDocument($doc, $userId, $role, Auth::locationId(), Auth::areaId())) {
+            $this->jsonError('Acesso negado: você não possui acesso a este documento.', 403);
             return;
         }
 
@@ -47,9 +58,20 @@ class SharedLinkController extends Controller
         $userId = (int) $user['id'];
         $role = (string) $user['role'];
 
+        if (!\App\Core\Auth\PermissionManager::can($role, 'docs.share')) {
+            $this->jsonError('Acesso negado: seu perfil não possui permissão para criar links públicos.', 403);
+            return;
+        }
+
         $docModel = new DocumentModel();
-        if ($role === 'Visualizador' || !$docModel->canUserManageShares($id, $userId, $role)) {
-            $this->jsonError('Acesso negado: o perfil Visualizador não possui permissão para criar links públicos.', 403);
+        $doc = $docModel->find($id, $userId);
+        if ($doc === null) {
+            $this->jsonError('Documento não encontrado.', 404);
+            return;
+        }
+
+        if (!$docModel->canUserAccessDocument($doc, $userId, $role, Auth::locationId(), Auth::areaId())) {
+            $this->jsonError('Acesso negado: você não possui acesso a este documento.', 403);
             return;
         }
 
@@ -81,9 +103,15 @@ class SharedLinkController extends Controller
         $userId = (int) $user['id'];
         $role = (string) $user['role'];
 
+        if (!\App\Core\Auth\PermissionManager::can($role, 'docs.share')) {
+            $this->jsonError('Acesso negado: seu perfil não possui permissão para remover links públicos deste documento.', 403);
+            return;
+        }
+
         $docModel = new DocumentModel();
-        if ($role === 'Visualizador' || !$docModel->canUserManageShares((int) $link['document_id'], $userId, $role)) {
-            $this->jsonError('Acesso negado: o perfil Visualizador não possui permissão para remover links públicos.', 403);
+        $doc = $docModel->find((int) $link['document_id'], $userId);
+        if ($doc === null || !$docModel->canUserAccessDocument($doc, $userId, $role, Auth::locationId(), Auth::areaId())) {
+            $this->jsonError('Acesso negado: você não possui acesso a este documento.', 403);
             return;
         }
 

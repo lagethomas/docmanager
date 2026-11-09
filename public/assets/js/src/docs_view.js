@@ -13,6 +13,18 @@ var DocsView = (function () {
   var SELECTED_APPROVAL_USER_ID = null;
   var REJECT_APPROVAL_DOC_ID = null;
 
+  function formatDate(d) {
+    if (!d) return '—';
+    try {
+      var date = new Date(String(d).replace(' ', 'T'));
+      if (isNaN(date.getTime())) return d;
+      return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+        + ' ' + date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    } catch (e) {
+      return d;
+    }
+  }
+
   function init() {
     renderMarkdown();
     bindAutocomplete();
@@ -259,7 +271,7 @@ var DocsView = (function () {
       var html = '';
       links.forEach(function (link) {
         var fullUrl = window.location.origin + '/s/' + link.token;
-        var hasPass = link.password_hash ? ' 🔒 (Com Senha)' : '';
+        var hasPass = (link.has_password && link.has_password != 0) ? ' 🔒 (Com Senha)' : '';
         var expStr = link.expires_at ? (' • ⏳ Expira em ' + formatDate(link.expires_at)) : '';
         html += '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--docs-surface);border:1px solid var(--docs-border);border-radius:8px;">'
           + '<div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:10px;">'
@@ -274,8 +286,9 @@ var DocsView = (function () {
       });
 
       container.innerHTML = html;
-    }).catch(function () {
-      container.innerHTML = '<div style="font-size:0.82rem;color:var(--danger);text-align:center;padding:1rem;">Erro ao carregar links.</div>';
+    }).catch(function (err) {
+      var msg = (err && err.message) ? err.message : 'Erro ao carregar links.';
+      container.innerHTML = '<div style="font-size:0.82rem;color:var(--danger);text-align:center;padding:1rem;">' + esc(msg) + '</div>';
     });
   }
 
@@ -315,17 +328,35 @@ var DocsView = (function () {
   // ─── SEGUIR DOCUMENTO (MÓDULO 9) ──────────────────────
   function toggleFollow(docId) {
     var btn = document.getElementById('btnFollowDoc');
-    if (!btn) return;
+    var btnTop = document.getElementById('btnSingleFollow');
+    var iconSpan = document.getElementById('btnFollowDocIcon');
+    var spanText = document.getElementById('btnFollowDocText');
 
     api('POST', '/api/docs/' + docId + '/follow').then(function (res) {
-      var isFollowing = res.is_following;
-      btn.classList.toggle('btn-primary', isFollowing);
-      btn.classList.toggle('btn-outline', !isFollowing);
-      var span = btn.querySelector('span');
-      if (span) span.textContent = isFollowing ? 'Seguindo' : 'Seguir';
+      var isFollowing = !!res.is_following;
+      if (btn) {
+        btn.classList.toggle('active', isFollowing);
+      }
+      if (iconSpan && typeof Icons !== 'undefined') {
+        iconSpan.innerHTML = Icons.get(isFollowing ? 'bellSolid' : 'bell', { size: 14 });
+      }
+      if (btnTop) {
+        btnTop.classList.toggle('active', isFollowing);
+        btnTop.title = isFollowing ? 'Deixar de seguir notificações' : 'Seguir notificações deste documento';
+        if (typeof Icons !== 'undefined') {
+          btnTop.innerHTML = Icons.get(isFollowing ? 'bellSolid' : 'bell', { class: 'btn-svg' });
+        }
+      }
+      var label = isFollowing ? 'Deixar de Seguir' : 'Seguir Notificações';
+      if (spanText) {
+        spanText.textContent = label;
+      } else if (btn) {
+        var span = btn.querySelector('span');
+        if (span) span.textContent = label;
+      }
       toast(res.message || (isFollowing ? 'Você agora está seguindo este documento!' : 'Você deixou de seguir este documento.'), isFollowing ? 'success' : 'info');
     }).catch(function (err) {
-      toast(err.message || 'Erro ao alterar seguimento.', 'error');
+      toast((err && err.message) ? err.message : 'Erro ao alterar seguimento.', 'error');
     });
   }
 

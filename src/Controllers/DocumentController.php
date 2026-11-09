@@ -19,6 +19,7 @@ use App\Models\UserModel;
 use App\Services\DocConverterService;
 use App\Services\EmailService;
 use App\Services\PdfService;
+use App\Services\QueueService;
 
 class DocumentController extends Controller
 {
@@ -87,11 +88,15 @@ class DocumentController extends Controller
 
         $canEdit = $model->canUserEdit($intId, $userId, $userRole);
         $canManageShares = $model->canUserManageShares($intId, $userId, $userRole);
+        $canShare = \App\Core\Auth\PermissionManager::can($userRole, 'docs.share');
         $canComment = in_array($userRole, ['Admin', 'Editor', 'Aprovador', 'Visualizador'], true);
         $canViewVersions = ($userRole !== 'Visualizador');
         $canSubmitApproval = $isDocAuthor
             && ($userRole === 'Editor' || $userRole === 'Admin')
             && ($doc['status'] ?? '') !== 'aprovado';
+
+        $canApproveDoc = ($isDesignatedApprover || in_array($userRole, ['Admin', 'Aprovador'], true))
+            && (($doc['status'] ?? '') === 'pendente' || ($doc['draft_status'] ?? '') === 'pendente');
 
         $followerModel = new \App\Models\DocumentFollowerModel();
         $isFollowing = $followerModel->isFollowing($intId, $userId);
@@ -101,6 +106,7 @@ class DocumentController extends Controller
             'doc' => $doc,
             'canEdit' => $canEdit,
             'canManageShares' => $canManageShares,
+            'canShare' => $canShare,
             'canComment' => $canComment,
             'canViewVersions' => $canViewVersions,
             'isFollowing' => $isFollowing,
@@ -110,6 +116,7 @@ class DocumentController extends Controller
             'approvalRequest' => $approvalRequest,
             'isDesignatedApprover' => $isDesignatedApprover,
             'canSubmitApproval' => $canSubmitApproval,
+            'canApproveDoc' => $canApproveDoc,
         ], 'header');
     }
 
@@ -409,15 +416,24 @@ class DocumentController extends Controller
         // Notificar seguidores do documento (exceto quem atualizou)
         $followerModel = new DocumentFollowerModel();
         $followerIds = $followerModel->getFollowers($intId);
-        $followerIds = array_filter($followerIds, fn(int $fid) => $fid !== $userId);
+        $followerIds = array_values(array_filter($followerIds, fn(int $fid) => $fid !== $userId));
         if ($followerIds !== []) {
             $notifModel = new NotificationModel();
             $notifModel->notifyUsers(
-                array_values($followerIds),
+                $followerIds,
                 'doc_update',
                 'Documento atualizado',
                 $user['name'] . ' atualizou o documento "' . $doc['title'] . '"',
                 '/docs/view/' . $intId
+            );
+
+            // Enfileira disparo de e-mails para seguidores na fila assíncrona
+            QueueService::queueDocumentUpdate(
+                $intId,
+                (string) ($doc['title'] ?? 'Documento'),
+                (string) ($user['name'] ?? 'Usuário'),
+                (string) ($doc['draft_content'] ?? $doc['content'] ?? ''),
+                $followerIds
             );
         }
 
@@ -473,7 +489,7 @@ class DocumentController extends Controller
 
         $userId = (int) ($user['id'] ?? 0);
         $role = (string) ($user['role'] ?? '');
-        if (!$model->canUserManageShares($intId, $userId, $role)) {
+        if (!$model->isAuthorOrAdmin($intId, $userId, $role)) {
             $this->jsonError('Acesso negado: apenas o autor do documento ou Administrador pode excluí-lo.', 403);
             return;
         }
@@ -500,7 +516,7 @@ class DocumentController extends Controller
 
         $userId = (int) ($user['id'] ?? 0);
         $role = (string) ($user['role'] ?? '');
-        if (!$model->canUserManageShares($intId, $userId, $role)) {
+        if (!$model->isAuthorOrAdmin($intId, $userId, $role)) {
             $this->jsonError('Acesso negado: apenas o autor do documento ou Administrador pode restaurá-lo.', 403);
             return;
         }
@@ -719,7 +735,7 @@ class DocumentController extends Controller
         $userId = (int) ($user['id'] ?? 0);
         $role = (string) ($user['role'] ?? '');
 
-        if (!$model->canUserManageShares($intId, $userId, $role)) {
+        if (!$model->isAuthorOrAdmin($intId, $userId, $role)) {
             $this->jsonError('Acesso negado: apenas o autor ou Administrador pode submeter para aprovação.', 403);
             return;
         }
@@ -815,7 +831,7 @@ class DocumentController extends Controller
         $userId = (int) ($user['id'] ?? 0);
         $role = (string) ($user['role'] ?? '');
 
-        if (!$model->canUserManageShares($intId, $userId, $role)) {
+        if (!$model->isAuthorOrAdmin($intId, $userId, $role)) {
             $this->jsonError('Acesso negado: apenas o autor ou Administrador pode cancelar a solicitação.', 403);
             return;
         }
@@ -869,7 +885,7 @@ class DocumentController extends Controller
             return;
         }
 
-        if ($pending === null) {
+        if ($pending === null && !$isPrivileged) {
             $this->jsonError('Não há solicitação de aprovação pendente para este documento.', 422);
             return;
         }
@@ -886,11 +902,11 @@ class DocumentController extends Controller
         $docTitle = (string) $doc['title'];
 
         if ($action === 'approve') {
-            if ($doc['status'] !== 'pendente' && ($doc['draft_status'] ?? '') !== 'pendente' && ($doc['draft_status'] ?? '') !== 'rejeitado') {
+            if ($doc['status'] !== 'pendente' && ($doc['draft_status'] ?? '') !== 'pendente' && ($doc['draft_status'] ?? '') !== 'rejeitado' && empty($doc['has_draft'])) {
                 $this->jsonError('Este documento não possui alterações pendentes para aprovação.', 422);
                 return;
             }
-            if (!$approvalModel->settle((int) $pending['id'], 'aprovado', $userId, null)) {
+            if ($pending !== null && !$approvalModel->settle((int) $pending['id'], 'aprovado', $userId, null)) {
                 $this->jsonError('Solicitação já processada.', 409);
                 return;
             }
@@ -899,7 +915,7 @@ class DocumentController extends Controller
                 return;
             }
 
-            Logger::log('approve_doc', "Documento #{$intId} (\"{$docTitle}\") aprovado por {$user['name']} (designado)");
+            Logger::log('approve_doc', "Documento #{$intId} (\"{$docTitle}\") aprovado por {$user['name']}");
 
             if ($authorId > 0 && $authorId !== $userId) {
                 (new NotificationModel())->notify(
@@ -914,6 +930,7 @@ class DocumentController extends Controller
             $this->jsonOk(['message' => 'Documento aprovado e publicado com sucesso!', 'status' => 'aprovado']);
             $this->flushResponse();
             $this->sendApprovalResultEmail($doc, $authorId, (string) $user['name'], 'aprovado', null);
+            QueueService::queueDocumentUpdate($intId, $docTitle, (string) $user['name'], (string) ($doc['draft_content'] ?? $doc['content'] ?? ''));
             return;
         }
 
@@ -922,11 +939,11 @@ class DocumentController extends Controller
                 $this->jsonError('Informe o motivo da rejeição.', 422);
                 return;
             }
-            if ($doc['status'] !== 'pendente' && ($doc['draft_status'] ?? '') !== 'pendente') {
+            if ($doc['status'] !== 'pendente' && ($doc['draft_status'] ?? '') !== 'pendente' && empty($doc['has_draft'])) {
                 $this->jsonError('Este documento não possui alterações pendentes para rejeição.', 422);
                 return;
             }
-            if (!$approvalModel->settle((int) $pending['id'], 'rejeitado', $userId, $reason)) {
+            if ($pending !== null && !$approvalModel->settle((int) $pending['id'], 'rejeitado', $userId, $reason)) {
                 $this->jsonError('Solicitação já processada.', 409);
                 return;
             }
@@ -1423,6 +1440,10 @@ class DocumentController extends Controller
 
         $followerModel = new \App\Models\DocumentFollowerModel();
         $isNowFollowing = $followerModel->toggle($intId, $userId);
+
+        if ($isNowFollowing) {
+            QueueService::queueDocumentFollowed($userId, $intId, (string) ($doc['title'] ?? 'Documento'));
+        }
 
         $this->jsonOk([
             'is_following' => $isNowFollowing,

@@ -62,11 +62,11 @@ declare(strict_types=1);
     <div class="modal-footer-custom" style="justify-content: space-between;">
       <button type="button" class="btn btn-secondary" onclick="DocDiff.close()">Fechar</button>
       <div style="display: flex; gap: 0.5rem;" id="previewModalActions" hidden>
-        <button type="button" class="btn btn-danger" id="btnPreviewReject" onclick="Approvals.openRejectFromPreview()">
-          <?php echo \App\Helpers\IconHelper::get('xmark', ['size' => 14, 'style' => 'margin-right:4px']); ?>
-          <span>Rejeitar</span>
+        <button type="button" class="btn btn-danger" id="btnPreviewReject" onclick="DocDiff.triggerReject()">
+          <?php echo \App\Helpers\IconHelper::get('close', ['size' => 14, 'style' => 'margin-right:4px']); ?>
+          <span>Reprovar</span>
         </button>
-        <button type="button" class="btn btn-primary" id="btnPreviewApprove" onclick="Approvals.approveFromPreview()">
+        <button type="button" class="btn btn-primary" id="btnPreviewApprove" onclick="DocDiff.triggerApprove()">
           <?php echo \App\Helpers\IconHelper::get('check', ['size' => 14, 'style' => 'margin-right:4px']); ?>
           <span>Aprovar & Publicar</span>
         </button>

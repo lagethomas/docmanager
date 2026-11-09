@@ -468,6 +468,29 @@ $migrations = [
 
         CREATE INDEX idx_docs_publish_expires ON cp_documents (publish_at, expires_at, status, deleted_at);
     ",
+
+    '0032_create_queue_table' => "
+        CREATE TABLE IF NOT EXISTS cp_queue (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            type VARCHAR(50) NOT NULL DEFAULT 'email',
+            recipient_email VARCHAR(150) DEFAULT NULL,
+            recipient_name VARCHAR(150) DEFAULT NULL,
+            subject VARCHAR(255) DEFAULT NULL,
+            body LONGTEXT DEFAULT NULL,
+            payload LONGTEXT DEFAULT NULL,
+            status ENUM('pendente', 'processando', 'enviado', 'falhou') NOT NULL DEFAULT 'pendente',
+            attempts INT UNSIGNED NOT NULL DEFAULT 0,
+            max_attempts INT UNSIGNED NOT NULL DEFAULT 3,
+            error_message TEXT DEFAULT NULL,
+            scheduled_at DATETIME DEFAULT NULL,
+            sent_at DATETIME DEFAULT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            KEY idx_queue_status_sched (status, scheduled_at, attempts),
+            KEY idx_queue_created (created_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ",
 ];
 
 $stmt = $db->query('SELECT name FROM cp_migrations');

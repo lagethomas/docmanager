@@ -188,22 +188,20 @@ var Approvals = (function () {
 
   function buildActionsHtml(d) {
     var myRole = (window.ME && window.ME.role) || '';
-    var isAdmin = (myRole === 'Admin');
-    var isPending = (d.draft_status === 'pendente' || d.status === 'pendente');
-    var isRejected = (d.draft_status === 'rejeitado' || d.status === 'rejeitado');
-    var isDraft = (d.draft_status === 'rascunho' || d.status === 'rascunho' || d.has_draft);
+    var canDecide = (myRole === 'Admin' || myRole === 'Aprovador');
+    var isApproved = (d.status === 'aprovado' && !d.has_draft && d.draft_status !== 'pendente');
 
     var html = '<button type="button" class="table-action-btn" onclick="event.stopPropagation();Approvals.previewDoc(' + d.id + ')" title="Visualizar / Revisar">'
       + Icons.eye + '</button>';
 
-    if (isPending || (isAdmin && (isDraft || isRejected) && d.status !== 'aprovado')) {
-      html += '<button type="button" class="table-action-btn" style="color:var(--danger,#d63939)" onclick="event.stopPropagation();Approvals.openRejectModal(' + d.id + ')" title="Rejeitar">'
-        + Icons.close + '</button>'
-        + '<button type="button" class="table-action-btn" style="color:var(--docs-primary,#1abb9c)" onclick="event.stopPropagation();Approvals.approveDoc(' + d.id + ')" title="Aprovar e publicar">'
-        + Icons.check + '</button>';
-    } else if (isRejected || (isAdmin && d.has_draft)) {
-      html += '<button type="button" class="table-action-btn" style="color:var(--docs-primary,#1abb9c)" onclick="event.stopPropagation();Approvals.approveDoc(' + d.id + ')" title="Aprovar e publicar rascunho">'
-        + Icons.check + '</button>';
+    if (canDecide) {
+      html += '<button type="button" class="table-action-btn" style="color:var(--danger,#d63939)" onclick="event.stopPropagation();Approvals.openRejectModal(' + d.id + ')" title="Reprovar Documento">'
+        + Icons.close + '</button>';
+
+      if (!isApproved) {
+        html += '<button type="button" class="table-action-btn" style="color:var(--docs-primary,#1abb9c)" onclick="event.stopPropagation();Approvals.approveDoc(' + d.id + ')" title="Aprovar e Publicar">'
+          + Icons.check + '</button>';
+      }
     }
 
     return html;

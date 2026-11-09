@@ -465,57 +465,108 @@ const categoryMap = Icons.getCategoryMap();</code></pre>
         ],
         'rotinas-cron' => [
             'slug' => 'rotinas-cron',
-            'title' => '6. Guia do Gerenciador de Tarefas Agendadas (Cron CLI)',
-            'category' => 'configuracao',
-            'category_name' => 'Configuração',
+            'title' => 'CRON: Agendamento & Fila de Processamento',
+            'category' => 'cron',
+            'category_name' => 'CRON & Automações',
             'icon' => 'calendar',
-            'summary' => 'Instruções de configuração do executor CLI bin/cron.php (--full, --publish, --expiration) para automação de publicações, notificações de validade e envio de e-mails.',
+            'summary' => 'Instruções completas para configuração da rotina agendada oficial (Cron CLI) para envio da fila de e-mails, publicações automáticas e expiração de documentos.',
             'read_time' => '4 min de leitura',
             'content_html' => '
-                <h3>Visão Geral das Tarefas Agendadas (Cron CLI)</h3>
-                <p>O DocManager possui um executor CLI unificado em <code>bin/cron.php</code> para processamento em segundo plano. Ele gerencia o agendamento de publicações de documentos e o controle de prazos de validade/revisão com alertas por e-mail.</p>
+                <h3>Visão Geral: CRON Unificado &amp; Fila de Processamento</h3>
+                <p>O DocManager adota como <strong>modelo oficial e único</strong> o <strong>CRON Periódico Unificado (CLI)</strong> via script <code>bin/cron.php</code>. Essa arquitetura desacopla tarefas pesadas (envio SMTP de e-mails, checagens de expiração e publicações agendadas) da navegação do usuário, garantindo navegação instantânea e alta estabilidade.</p>
 
-                <h4>📋 Opções de Linha de Comando (CLI)</h4>
-                <div class="table-responsive" style="margin-top: 1rem;">
+                <div class="alert alert-info" style="margin: 1.25rem 0;">
+                    <div class="alert-body">
+                        <strong>Por que o CRON Unificado foi o modelo escolhido?</strong>
+                        <ul style="margin: 0.5rem 0 0 1.25rem; line-height: 1.6; font-size: 0.9rem;">
+                            <li><strong>Zero Vazamento de Memória:</strong> O processo PHP inicia, executa as tarefas do minuto e encerra de forma limpa, sem acumular conexões no banco de dados nem reter memória RAM.</li>
+                            <li><strong>Configuração Única e Simples:</strong> Com apenas 1 linha no <code>crontab</code> do servidor, você processa toda a fila de e-mails, alertas e documentos agendados.</li>
+                            <li><strong>Universal &amp; Sem Dependência de Root:</strong> Funciona em qualquer servidor Linux, hospedagem cPanel, aaPanel, Ubuntu/Debian ou container Docker, sem necessidade de instalar ou supervisionar daemons como Supervisor/Systemd.</li>
+                            <li><strong>Auto-Recuperação:</strong> Se a internet ou o provedor SMTP oscilar, a próxima execução no minuto seguinte reprocessa os itens pendentes automaticamente.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <h4>📬 O Que Entra na Fila de Envios (<code>cp_queue</code>)?</h4>
+                <ul style="line-height: 1.7; margin-bottom: 1.5rem; font-size: 0.92rem;">
+                    <li><strong>Credenciais de Novos Usuários:</strong> E-mail de boas-vindas com dados de acesso (login, senha e link de entrada) gerado ao cadastrar um usuário.</li>
+                    <li><strong>Atualização de Documentos:</strong> E-mail com resumo e link para todos os usuários que estão seguindo o documento editado.</li>
+                    <li><strong>Seguir Documento:</strong> Confirmação imediata para o usuário que ativou o seguimento de um documento.</li>
+                    <li><strong>Avisos de Expiração &amp; Validade:</strong> Alerta preventivo aos autores e aprovadores sobre prazos de validade de documentos.</li>
+                    <li><strong>Fluxos de Aprovação:</strong> E-mails notificando solicitações pendentes e aprovação/reprovação de documentos.</li>
+                </ul>
+
+                <h4>⚙️ Configuração do CRON no Servidor Linux</h4>
+                <p>Abra o agendador de tarefas do servidor executando no terminal:</p>
+                <pre style="background:#0f172a;color:#f8fafc;padding:10px 14px;border-radius:6px;font-size:0.88rem;margin:0.5rem 0;"><code>crontab -e</code></pre>
+
+                <p>Adicione a seguinte linha única para executar a cada 1 minuto:</p>
+                <div class="alert alert-info" style="margin: 1rem 0;">
+                    <strong style="display:block;margin-bottom:6px;color:#1e40af;">Linha recomendada do crontab (Executar a cada 1 minuto):</strong>
+                    <code style="font-size: 0.92rem; color: #1e293b; display: block; line-height: 1.6; background: #ffffff; padding: 10px; border-radius: 6px; border: 1px solid #cbd5e1;">
+                        * * * * * php /www/wwwroot/docmanager/bin/cron.php &gt;&gt; /www/wwwroot/docmanager/storage/logs/cron.log 2&gt;&amp;1
+                    </code>
+                </div>
+
+                <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 0.5rem;">
+                    <em>Nota:</em> Se o seu PHP estiver em um caminho específico (ex: <code>/usr/bin/php</code> ou <code>/www/server/php/83/bin/php</code>), informe o caminho completo do binário.
+                </p>
+
+                <h4 style="margin-top: 1.75rem;">💻 Como Testar ou Executar Manualmente pelo Terminal</h4>
+                <p>Para testar a execução imediatamente via SSH ou terminal do servidor:</p>
+                <pre style="background:#0f172a;color:#f8fafc;padding:12px 16px;border-radius:8px;font-size:0.88rem;overflow-x:auto;margin:0.5rem 0;"><code># Execução completa (Fila de e-mails + Publicações + Expirações)
+php /www/wwwroot/docmanager/bin/cron.php
+
+# Ou processar somente a fila de e-mails
+php /www/wwwroot/docmanager/bin/cron.php --queue</code></pre>
+
+                <h4 style="margin-top: 1.75rem;">📋 Parâmetros Disponíveis no <code>bin/cron.php</code></h4>
+                <div class="table-responsive" style="margin-top: 0.75rem;">
                     <table class="table" style="font-size: 0.88rem;">
                         <thead>
                             <tr>
                                 <th>Parâmetro</th>
                                 <th>Comando</th>
-                                <th>Descrição & Finalidade</th>
+                                <th>Ação Realizada</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr>
-                                <td><code>--full</code></td>
-                                <td><code>php bin/cron.php --full</code></td>
-                                <td><strong>Sequencial Completo (Recomendado):</strong> Executa todas as rotinas do sistema em sequência.</td>
+                                <td><code>(padrão)</code></td>
+                                <td><code>php bin/cron.php</code></td>
+                                <td><strong>Execução Completa:</strong> Processa a fila de e-mails, publica rascunhos agendados e alerta documentos expirados.</td>
+                            </tr>
+                            <tr>
+                                <td><code>--queue</code></td>
+                                <td><code>php bin/cron.php --queue</code></td>
+                                <td><strong>Processar Fila:</strong> Processa exclusivamente os e-mails e notificações pendentes em <code>cp_queue</code>.</td>
                             </tr>
                             <tr>
                                 <td><code>--publish</code></td>
                                 <td><code>php bin/cron.php --publish</code></td>
-                                <td><strong>Agendamento de Publicação:</strong> Verifica documentos agendados (<code>publish_at &lt;= NOW()</code>) e altera o status para publicado.</td>
+                                <td><strong>Publicação Agendada:</strong> Publica documentos cujo horário agendado foi atingido.</td>
                             </tr>
                             <tr>
                                 <td><code>--expiration</code></td>
                                 <td><code>php bin/cron.php --expiration</code></td>
-                                <td><strong>Validade &amp; Expiração:</strong> Identifica documentos vencidos (<code>expires_at &lt;= NOW()</code>), cria notificações internas e dispara e-mails de aviso ao autor.</td>
+                                <td><strong>Expiração:</strong> Envia alertas para documentos com validade vencida.</td>
                             </tr>
                             <tr>
                                 <td><code>--help</code></td>
                                 <td><code>php bin/cron.php --help</code></td>
-                                <td>Exibe o manual rápido com todos os parâmetros e opções disponíveis.</td>
+                                <td>Exibe a ajuda e sintaxe CLI no terminal.</td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
 
-                <h4 style="margin-top: 1.5rem;">⚙️ Configuração no Crontab da Hospedagem (Linux)</h4>
-                <p>Para automatizar a execução do sistema a cada 5 minutos, adicione a seguinte linha no <code>crontab -e</code> do servidor Linux ou crie uma tarefa agendada no cPanel/Plesk:</p>
-
-                <div class="alert alert-info" style="margin: 1rem 0;">
-                    <code style="font-size: 0.9rem; color: #1e293b;">*/5 * * * * php /var/www/html/bin/cron.php --full &gt;&gt; /dev/null 2&gt;&amp;1</code>
-                </div>
+                <h4 style="margin-top: 1.75rem;">🖥️ Painel Visual de Gestão da Fila</h4>
+                <p>Você pode acompanhar todos os itens da fila em tempo real com estatísticas (Total, Pendentes, Enviados e Falhas) acessando no menu lateral: <strong>Administração &gt; Fila de Envios</strong> (<code>/fila</code>). Pela interface web é possível:</p>
+                <ul style="line-height: 1.7; font-size: 0.9rem;">
+                    <li>Clicar em <strong>"Processar Fila Agora"</strong> para forçar o disparo imediato sem aguardar o minuto do cron.</li>
+                    <li>Visualizar o HTML exato dos e-mails enfileirados em modal interativo.</li>
+                    <li>Reprocessar falhas com 1 clique ou excluir registros antigos.</li>
+                </ul>
             '
         ],
         'compilacao-build-assets' => [

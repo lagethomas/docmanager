@@ -49,6 +49,11 @@ $timbradoConfig = (new \App\Models\SettingsModel())->getTimbradoConfig();
         <?php echo \App\Helpers\IconHelper::get(!empty($doc['is_favorite']) ? 'starSolid' : 'starOutline', ['class' => 'btn-svg']); ?>
       </button>
 
+      <!-- Botão Seguir Rápido -->
+      <button type="button" class="btn btn-sm btn-outline btn-single-follow <?php echo $isFollowing ? 'active' : ''; ?>" id="btnSingleFollow" onclick="DocsView.toggleFollow(<?php echo (int)$doc['id']; ?>)" title="<?php echo $isFollowing ? 'Deixar de seguir notificações' : 'Seguir notificações deste documento'; ?>" style="padding: 6px 10px;">
+        <?php echo \App\Helpers\IconHelper::get($isFollowing ? 'bellSolid' : 'bell', ['class' => 'btn-svg']); ?>
+      </button>
+
       <?php if ($canEdit): ?>
       <button type="button" class="btn btn-sm btn-primary" onclick="DocsView.editDoc(<?php echo (int)$doc['id']; ?>)" title="Editar este documento">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-svg"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -350,7 +355,7 @@ $timbradoConfig = (new \App\Models\SettingsModel())->getTimbradoConfig();
 </div>
 
 <!-- Modal de Rejeição (aprovador designado) -->
-<div class="modal-backdrop-custom" id="rejectApprovalModal" hidden>
+<div class="modal-backdrop-custom" id="rejectApprovalModal" style="z-index: 1060;" hidden>
   <div class="modal-dialog-custom" style="max-width: 500px;">
     <div class="modal-header-custom">
       <div class="modal-header-title">
@@ -379,7 +384,7 @@ $timbradoConfig = (new \App\Models\SettingsModel())->getTimbradoConfig();
   </div>
 </div>
 
-<?php if (($user['role'] ?? '') !== 'Visualizador'): ?>
+<?php if (!empty($canShare)): ?>
 <!-- Modal de Links Públicos (Módulo 6) -->
 <div class="modal-backdrop-custom" id="publicLinkModalOverlay" hidden>
   <div class="modal-dialog-custom" style="max-width: 560px">
@@ -525,12 +530,12 @@ $timbradoConfig = (new \App\Models\SettingsModel())->getTimbradoConfig();
       </button>
 
       <!-- Seguir Documento -->
-      <button type="button" class="fab-menu-item" onclick="DocsView.toggleFollow(<?php echo (int)$doc['id']; ?>)">
-        <?php echo icon('bell', ['size' => 14]); ?>
-        <span><?php echo $isFollowing ? 'Deixar de Seguir' : 'Seguir Notificações'; ?></span>
+      <button type="button" class="fab-menu-item <?php echo $isFollowing ? 'active' : ''; ?>" id="btnFollowDoc" onclick="DocsView.toggleFollow(<?php echo (int)$doc['id']; ?>)">
+        <span id="btnFollowDocIcon"><?php echo \App\Helpers\IconHelper::get($isFollowing ? 'bellSolid' : 'bell', ['size' => 14]); ?></span>
+        <span id="btnFollowDocText"><?php echo $isFollowing ? 'Deixar de Seguir' : 'Seguir Notificações'; ?></span>
       </button>
 
-      <?php if (($user['role'] ?? '') !== 'Visualizador'): ?>
+      <?php if (!empty($canShare)): ?>
       <!-- Link Público -->
       <button type="button" class="fab-menu-item" onclick="DocsView.openPublicLinkModal(<?php echo (int)$doc['id']; ?>)">
         <?php echo icon('link', ['size' => 14]); ?>
@@ -554,15 +559,15 @@ $timbradoConfig = (new \App\Models\SettingsModel())->getTimbradoConfig();
       </button>
       <?php endif; ?>
 
-      <?php if (!empty($isDesignatedApprover) && !empty($approvalRequest) && ($doc['status'] ?? '') === 'pendente'): ?>
-      <!-- Aprovação Designada -->
+      <?php if (!empty($canApproveDoc)): ?>
+      <!-- Aprovação Designada / Privilegiada -->
       <button type="button" class="fab-menu-item" onclick="DocsView.decideApproval(<?php echo (int)$doc['id']; ?>, 'approve')" style="color: #16a34a;">
         <?php echo icon('check', ['size' => 14]); ?>
         <span>Aprovar Documento</span>
       </button>
       <button type="button" class="fab-menu-item" onclick="DocsView.openRejectApprovalModal(<?php echo (int)$doc['id']; ?>)" style="color: #dc2626;">
-        <?php echo icon('x', ['size' => 14]); ?>
-        <span>Rejeitar Documento</span>
+        <?php echo icon('close', ['size' => 14]); ?>
+        <span>Reprovar Documento</span>
       </button>
       <?php endif; ?>
 

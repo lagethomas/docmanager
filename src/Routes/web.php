@@ -41,6 +41,9 @@ return [
     // Módulo Áreas / Setores (somente Admin)
     ['GET', '/areas', [App\Controllers\AreaController::class, 'index'], [AuthMiddleware::class, AdminMiddleware::class]],
 
+    // Módulo Fila de Processamento & Envios (somente Admin)
+    ['GET', '/fila', [App\Controllers\QueueController::class, 'index'], [AuthMiddleware::class, AdminMiddleware::class]],
+
     // Módulo Configurações (somente Admin)
     ['GET', '/configuracoes', [SettingsController::class, 'index'], [AuthMiddleware::class, AdminMiddleware::class]],
 

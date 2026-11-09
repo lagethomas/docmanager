@@ -465,8 +465,7 @@ var DocDiff = (function () {
       if (actions) {
         var userRole = (window.ME && window.ME.role) || '';
         var canApprove = (userRole === 'Admin' || userRole === 'Aprovador');
-        var isPendingOrRejected = (effectiveStatus === 'pendente' || effectiveStatus === 'rejeitado');
-        actions.hidden = !(options.showApprovalButtons && canApprove && isPendingOrRejected);
+        actions.hidden = !(options.showApprovalButtons && canApprove);
       }
       if (modal) modal.hidden = false;
     }).catch(function (err) {
@@ -476,6 +475,24 @@ var DocDiff = (function () {
         alert(err.message || 'Erro ao carregar documento.');
       }
     });
+  }
+
+  function triggerReject() {
+    if (!CURRENT_DOC) return;
+    if (window.Approvals && typeof window.Approvals.openRejectFromPreview === 'function') {
+      window.Approvals.openRejectFromPreview();
+    } else if (window.DocsView && typeof window.DocsView.openRejectApprovalModal === 'function') {
+      window.DocsView.openRejectApprovalModal(CURRENT_DOC.id);
+    }
+  }
+
+  function triggerApprove() {
+    if (!CURRENT_DOC) return;
+    if (window.Approvals && typeof window.Approvals.approveFromPreview === 'function') {
+      window.Approvals.approveFromPreview();
+    } else if (window.DocsView && typeof window.DocsView.decideApproval === 'function') {
+      window.DocsView.decideApproval(CURRENT_DOC.id, 'approve');
+    }
   }
 
   function close() {
@@ -494,7 +511,9 @@ var DocDiff = (function () {
     switchTab: switchTab,
     onVersionSelectChange: onVersionSelectChange,
     compareVersionIndex: compareVersionIndex,
-    getCurrentDoc: getCurrentDoc
+    getCurrentDoc: getCurrentDoc,
+    triggerReject: triggerReject,
+    triggerApprove: triggerApprove
   };
 })();
 

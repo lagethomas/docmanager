@@ -54,6 +54,16 @@ class EmailService
     }
 
     /**
+     * Enfileira o e-mail na fila (cp_queue) para envio assíncrono em segundo plano via cron/worker.
+     *
+     * @param array<string, mixed>|null $payload
+     */
+    public static function queue(string $toEmail, string $subject, string $htmlBody, ?string $toName = null, ?array $payload = null): int
+    {
+        return QueueService::pushEmail($toEmail, $subject, $htmlBody, $toName, $payload);
+    }
+
+    /**
      * URL absoluta para links em e-mails. Usa SITE_URL do env; fallback para o host da requisição atual.
      */
     public static function absoluteUrl(string $path): string
@@ -94,13 +104,13 @@ class EmailService
      *
      * @param array<string, mixed> $data
      */
-    public static function renderTemplate(string $name, array $data = []): string
+    public static function renderTemplate(string $templateName, array $data = []): string
     {
-        $file = ROOT_DIR . '/src/Views/emails/' . $name . '.php';
+        $file = ROOT_DIR . '/src/Views/emails/' . $templateName . '.php';
         if (!is_file($file)) {
-            throw new \RuntimeException("Template de e-mail nao encontrado: {$name}");
+            throw new \RuntimeException("Template de e-mail nao encontrado: {$templateName}");
         }
-        extract($data, EXTR_SKIP);
+        extract($data, EXTR_OVERWRITE);
         ob_start();
         include $file;
         return (string) ob_get_clean();

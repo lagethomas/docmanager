@@ -146,14 +146,14 @@ $user = $user ?? [];
 </div>
 
 <!-- ─── MODAL DE REJEIÇÃO COM JUSTIFICATIVA ─────────────── -->
-<div class="modal-backdrop-custom" id="rejectReasonModal" hidden>
+<div class="modal-backdrop-custom" id="rejectReasonModal" style="z-index: 1060;" hidden>
   <div class="modal-dialog-custom modal-dialog-sm-500">
     <div class="modal-header-custom">
       <div class="modal-header-title">
         <span class="modal-icon-badge modal-icon-badge-danger">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
         </span>
-        <h3>Rejeitar Documento</h3>
+        <h3>Reprovar / Rejeitar Documento</h3>
       </div>
       <button type="button" class="modal-btn-close" onclick="Approvals.closeRejectModal()">×</button>
     </div>
@@ -163,14 +163,14 @@ $user = $user ?? [];
         Por favor, forneça o motivo ou as alterações necessárias para que o autor possa ajustar o documento:
       </p>
       <div class="form-group-custom">
-        <label for="rejectReasonText">Motivo da Rejeição *</label>
+        <label for="rejectReasonText">Motivo / Justificativa da Reprovação *</label>
         <textarea id="rejectReasonText" class="form-input-custom modal-textarea-reason" rows="4" placeholder="Ex: Necessário complementar a seção de requisitos de segurança..."></textarea>
       </div>
     </div>
 
     <div class="modal-footer-custom">
       <button type="button" class="btn btn-secondary" onclick="Approvals.closeRejectModal()">Cancelar</button>
-      <button type="button" class="btn btn-danger" onclick="Approvals.confirmReject()">Confirmar Rejeição</button>
+      <button type="button" class="btn btn-danger" onclick="Approvals.confirmReject()">Confirmar Reprovação</button>
     </div>
   </div>
 </div>
