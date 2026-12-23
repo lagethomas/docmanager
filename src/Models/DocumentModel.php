@@ -92,7 +92,7 @@ class DocumentModel extends Repository
         } elseif ($status !== null && $status !== '') {
             if ($status === 'pendente') {
                 if ($userRole === 'Admin') {
-                    $conditions[] = "(d.status = 'pendente' OR d.draft_status = 'pendente' OR d.status = 'rascunho' OR d.has_draft = 1)";
+                    $conditions[] = "(d.status = 'pendente' OR d.draft_status = 'pendente' OR EXISTS (SELECT 1 FROM cp_approval_requests ar WHERE ar.document_id = d.id AND ar.status = 'pendente'))";
                 } else {
                     $conditions[] = "(d.status = 'pendente' OR d.draft_status = 'pendente' OR EXISTS (SELECT 1 FROM cp_approval_requests ar WHERE ar.document_id = d.id AND ar.approver_id = {$uid} AND ar.status = 'pendente'))";
                 }
@@ -772,6 +772,26 @@ class DocumentModel extends Repository
         return $stmt->execute([$id]);
     }
 
+    public function discardDraft(int $id): bool
+    {
+        $stmt = $this->db->prepare(
+            "UPDATE cp_documents
+             SET has_draft = 0,
+                 draft_title = NULL,
+                 draft_content = NULL,
+                 draft_category_id = NULL,
+                 draft_status = 'rascunho',
+                 draft_updated_at = NULL,
+                 draft_version_note = NULL,
+                 draft_publish_at = NULL,
+                 draft_expires_at = NULL,
+                 rejection_reason = NULL,
+                 rejected_by = NULL
+             WHERE id = ?"
+        );
+        return $stmt->execute([$id]);
+    }
+
     public function restore(int $id): bool
     {
         $stmt = $this->db->prepare('UPDATE cp_documents SET deleted_at = NULL WHERE id = ?');
@@ -911,7 +931,7 @@ class DocumentModel extends Repository
         $totalDocs = (int) $stmtTotal->fetchColumn();
 
         if ($userRole === 'Admin') {
-            $pendSql = "(d.status = 'pendente' OR d.draft_status = 'pendente' OR d.status = 'rascunho' OR d.has_draft = 1)";
+            $pendSql = "(d.status = 'pendente' OR d.draft_status = 'pendente' OR EXISTS (SELECT 1 FROM cp_approval_requests ar WHERE ar.document_id = d.id AND ar.status = 'pendente'))";
         } else {
             $pendSql = "(d.status = 'pendente' OR d.draft_status = 'pendente' OR EXISTS (SELECT 1 FROM cp_approval_requests ar WHERE ar.document_id = d.id AND ar.approver_id = {$uid} AND ar.status = 'pendente'))";
         }

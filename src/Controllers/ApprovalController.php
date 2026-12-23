@@ -212,6 +212,57 @@ class ApprovalController extends Controller
         $this->sendResultEmail($doc, $authorId, (string) $user['name'], 'rejeitado', $reason);
     }
 
+    public function delete(string $id): void
+    {
+        $user = Auth::user();
+        if (($user['role'] ?? '') !== 'Admin') {
+            $this->jsonError('Acesso negado: apenas administradores podem excluir aprovações.', 403);
+            return;
+        }
+
+        $intId = (int) $id;
+        $model = new DocumentModel();
+        $doc = $model->find($intId);
+
+        if ($doc === null || !empty($doc['deleted_at'])) {
+            $this->jsonError('Documento não encontrado.', 404);
+            return;
+        }
+
+        $userId = (int) $user['id'];
+        $approvalModel = new ApprovalRequestModel();
+        $approvalModel->cancelPendingForDoc($intId, $userId);
+
+        $hasPendingOrRejectedDraft = !empty($doc['has_draft'])
+            || in_array((string) ($doc['draft_status'] ?? ''), ['pendente', 'rejeitado'], true);
+
+        if (($doc['status'] ?? '') === 'aprovado' && $hasPendingOrRejectedDraft) {
+            if (!$model->discardDraft($intId)) {
+                $this->jsonError('Erro ao descartar rascunho/aprovação do documento.', 500);
+                return;
+            }
+            Logger::log('discard_approval_draft', "Rascunho/aprovação do documento #{$intId} (\"{$doc['title']}\") descartado por {$user['name']}");
+            $this->jsonOk([
+                'id' => $intId,
+                'action' => 'draft_discarded',
+                'message' => 'Rascunho e aprovação removidos da fila mantendo a versão publicada.',
+            ]);
+            return;
+        }
+
+        if (!$model->trash($intId)) {
+            $this->jsonError('Erro ao excluir documento/aprovação.', 500);
+            return;
+        }
+
+        Logger::log('trash_approval_doc', "Documento/aprovação #{$intId} (\"{$doc['title']}\") movido para a lixeira por {$user['name']}");
+        $this->jsonOk([
+            'id' => $intId,
+            'action' => 'trashed',
+            'message' => 'Aprovação e documento movidos para a lixeira com sucesso.',
+        ]);
+    }
+
     /**
      * @param array<string, mixed> $doc
      */

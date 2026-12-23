@@ -4,3 +4,8 @@
 *.neon
 *.cache
 .phpunit.result.cache
+.agents/
+AGENTS.md
+CLAUDE.md
+.cursorrules
+opencode.json

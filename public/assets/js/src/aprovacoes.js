@@ -188,7 +188,8 @@ var Approvals = (function () {
 
   function buildActionsHtml(d) {
     var myRole = (window.ME && window.ME.role) || '';
-    var canDecide = (myRole === 'Admin' || myRole === 'Aprovador');
+    var isAdmin = (myRole === 'Admin');
+    var canDecide = (isAdmin || myRole === 'Aprovador');
     var isApproved = (d.status === 'aprovado' && !d.has_draft && d.draft_status !== 'pendente');
 
     var html = '<button type="button" class="table-action-btn" onclick="event.stopPropagation();Approvals.previewDoc(' + d.id + ')" title="Visualizar / Revisar">'
@@ -202,6 +203,13 @@ var Approvals = (function () {
         html += '<button type="button" class="table-action-btn" style="color:var(--docs-primary,#1abb9c)" onclick="event.stopPropagation();Approvals.approveDoc(' + d.id + ')" title="Aprovar e Publicar">'
           + Icons.check + '</button>';
       }
+    }
+
+    if (isAdmin) {
+      var hasDraft = (d.status === 'aprovado' && (d.has_draft == 1 || d.draft_status === 'pendente' || d.draft_status === 'rejeitado'));
+      var delTitle = hasDraft ? 'Descartar Rascunho / Aprovação' : 'Excluir Aprovação / Documento';
+      html += '<button type="button" class="table-action-btn" style="color:var(--danger,#d63939)" onclick="event.stopPropagation();Approvals.deleteDoc(' + d.id + ', ' + (hasDraft ? 'true' : 'false') + ')" title="' + delTitle + '">'
+        + Icons.trash + '</button>';
     }
 
     return html;
@@ -552,6 +560,29 @@ var Approvals = (function () {
     });
   }
 
+  function deleteDoc(id, isDraftDiscard) {
+    var title = isDraftDiscard ? 'Descartar Aprovação / Rascunho?' : 'Excluir Aprovação / Documento?';
+    var msg = isDraftDiscard
+      ? 'As alterações pendentes ou rejeitadas serão descartadas da fila de aprovações, mantendo a versão publicada intacta.'
+      : 'Este documento e sua solicitação de aprovação serão removidos da fila e movidos para a lixeira.';
+    var confirmTxt = isDraftDiscard ? 'Descartar Rascunho' : 'Excluir';
+
+    showConfirm({
+      title: title,
+      message: msg,
+      confirmText: confirmTxt,
+      confirmClass: 'btn btn-danger'
+    }, function () {
+      api('DELETE', '/api/approvals/' + id).then(function (res) {
+        toast((res && res.message) || 'Registro removido com sucesso!', 'success');
+        closePreviewModal();
+        loadApprovals();
+      }).catch(function (err) {
+        toast((err && err.message) || 'Erro ao excluir registro.', 'error');
+      });
+    });
+  }
+
   /* ─── UTILS ─────────────────────────────────────────────────── */
 
   function esc(s) {
@@ -620,6 +651,7 @@ var Approvals = (function () {
     openRejectFromPreview: openRejectFromPreview,
     closeRejectModal:    closeRejectModal,
     confirmReject:       confirmReject,
+    deleteDoc:           deleteDoc,
     switchPreviewTab:    switchPreviewTab,
     onVersionSelectChange: onVersionSelectChange,
     compareVersionIndex: compareVersionIndex,

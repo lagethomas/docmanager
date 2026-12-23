@@ -139,4 +139,42 @@ final class ApprovalWorkflowTest extends TestCase
         $this->model->forceDelete($approvedId);
         $this->model->forceDelete($pendingId);
     }
+
+    public function testRejectedDraftDoesNotAppearInPendingAndCanBeDiscarded(): void
+    {
+        $uniqueKey = 'rej_' . bin2hex(random_bytes(4));
+        $docId = $this->model->create(
+            title: "DocRej_{$uniqueKey}",
+            content: "Conteudo v1 {$uniqueKey}",
+            categoryId: null,
+            createdBy: $this->userId,
+            status: 'pendente'
+        );
+        $this->assertTrue($this->model->approve($docId, $this->userId));
+
+        // Edita gerando rascunho e rejeita
+        $this->model->update($docId, "DocRej_{$uniqueKey} v2", "Conteudo v2 {$uniqueKey}", null, $this->userId);
+        $this->assertTrue($this->model->reject($docId, $this->userId, 'Ajuste de teste'));
+
+        // Não deve aparecer em Pendentes para Admin, mas deve aparecer em Rejeitados
+        $pendingForAdmin = $this->model->search(query: "DocRej_{$uniqueKey}", status: 'pendente', userRole: 'Admin');
+        $this->assertEmpty($pendingForAdmin);
+
+        $rejectedForAdmin = $this->model->search(query: "DocRej_{$uniqueKey}", status: 'rejeitado', userRole: 'Admin');
+        $this->assertCount(1, $rejectedForAdmin);
+
+        // Descartar rascunho remove o rascunho rejeitado mantendo o documento publicado
+        $this->assertTrue($this->model->discardDraft($docId));
+        $afterDiscard = $this->model->find($docId);
+        $this->assertNotNull($afterDiscard);
+        $this->assertSame('aprovado', $afterDiscard['status']);
+        $this->assertSame(0, (int) $afterDiscard['has_draft']);
+        $this->assertNull($afterDiscard['rejection_reason']);
+
+        $rejectedAfterDiscard = $this->model->search(query: "DocRej_{$uniqueKey}", status: 'rejeitado', userRole: 'Admin');
+        $this->assertEmpty($rejectedAfterDiscard);
+
+        // Clean up
+        $this->model->forceDelete($docId);
+    }
 }

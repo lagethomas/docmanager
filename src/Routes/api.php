@@ -65,6 +65,7 @@ return [
     ['GET', '/api/approvals', [ApprovalController::class, 'listApprovals'], [AuthMiddleware::class]],
     ['POST', '/api/approvals/{id}/approve', [ApprovalController::class, 'approve'], [AuthMiddleware::class]],
     ['POST', '/api/approvals/{id}/reject', [ApprovalController::class, 'reject'], [AuthMiddleware::class]],
+    ['DELETE', '/api/approvals/{id}', [ApprovalController::class, 'delete'], [AuthMiddleware::class]],
 
     // Documentação - Rotas fixas ANTES de {id}
     ['GET', '/api/docs', [DocumentController::class, 'listDocs'], [AuthMiddleware::class]],
